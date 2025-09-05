@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encuestas alumnos de la escuela</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #4e73df;
+            --secondary: #858796;
+            --success: #1cc88a;
+            --info: #36b9cc;
+            --warning: #f6c23e;
+            --danger: #e74a3b;
+            --light: #f8f9fc;
+            --dark: #5a5c69;
+        }
+        
+        body {
+            background-color: #f8f9fc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .navbar {
+            background: linear-gradient(90deg, var(--primary) 0%, #2a3e9d 100%);
+        }
+        
+        .card {
+            border-radius: 10px;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+            margin-bottom: 20px;
+        }
+        
+        .card-header {
+            background: linear-gradient(180deg, #f8f9fc 0%, #e2e6f0 100%);
+            font-weight: 600;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary);
+            border-color: var(--primary);
+        }
+        
+        .btn-primary:hover {
+            background-color: #3a5bc7;
+            border-color: #3a5bc7;
+        }
+        
+        .section-title {
+            border-left: 4px solid var(--primary);
+            padding-left: 10px;
+            margin: 20px 0;
+            color: var(--dark);
+        }
+        
+        .login-container {
+            max-width: 400px;
+            margin: 100px auto;
+        }
+        
+        .question-group {
+            margin-bottom: 25px;
+            padding: 15px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 0.15rem 0.5rem 0 rgba(58, 59, 69, 0.1);
+        }
+        
+        .stats-card {
+            text-align: center;
+            padding: 15px;
+        }
+        
+        .stats-number {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+        
+        .stats-label {
+            font-size: 0.9rem;
+            color: var(--secondary);
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-heartbeat"></i><center> Encuestas de la escuela<center>
+            </a>
+            <div class="navbar-nav ms-auto">
+                <div class="nav-item dropdown" id="userDropdown" style="display: none;">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <span id="usernameDisplay">Usuario</span>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="#" id="logoutBtn">Cerrar Sesión</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Login/Register Form -->
+        <div id="authContainer">
+            <div class="row justify-content-center">
+                <div class="col-md-6">
+                    <div class="card login-container">
+                        <div class="card-header">
+                            <h4 class="text-center">Acceso al Sistema</h4>
+                        </div>
+                        <div class="card-body">
+                            <form id="authForm">
+                                <div class="mb-3">
+                                    <label for="email" class="form-label">Correo electrónico</label>
+                                    <input type="email" class="form-control" id="email" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="password" class="form-label">Contraseña</label>
+                                    <input type="password" class="form-control" id="password" required>
+                                </div>
+                                <div class="mb-3 form-check">
+                                    <input type="checkbox" class="form-check-input" id="rememberMe">
+                                    <label class="form-check-label" for="rememberMe">Recordarme</label>
+                                    <input type="checkbox" class="form-check-input" id="participante">
+                                    <label class="form-check-label" for="participante">participante</label>
+                                    <input type="checkbox" class="form-check-input" id="alumno">
+                                    <label class="form-check-label" for="alumno">alumno</label>
+                                    <input type="checkbox" class="form-check-input" id="admins">
+                                    <label class="form-check-label" for="admins">admins</label>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100" id="loginBtn">Iniciar Sesión</button>
+                                <div class="text-center mt-3">
+                                    <a href="#" id="showRegister">¿No tienes cuenta? Regístrate aquí</a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Application (initially hidden) -->
+        <div id="appContainer" style="display: none;">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="card stats-card">
+                        <div class="stats-number" id="totalSurveys">0</div>
+                        <div class="stats-label">Encuestas que puede realizar</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card stats-card">
+                        <div class="stats-number" id="avgScore">0</div>
+                        <div class="stats-label">perfil del participante</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card stats-card">
+                        <div class="stats-number" id="completionRate">0%</div>
+                        <div class="stats-label">terminos y condiciones</div>
+                    </div>
+                </div>
+            </div>
+<!--eso seria la pantalla de inicio, despues del iicio de sesion /registro, le fata olvide mi contrase;a, id de cada paciente, al registrarse, debe devolver, cada usuario puede ser, admin, alumno, etc, pero debe poner como tipo checkbox, esa es otra pantalla, la pantalla del participante, la pantalla del alumno deja subir encuestas, y tambien realizar y ver resultados, los pacientes y admins tambien pueden ver sus resultados , los admins pueden ver todo -->>
+            <div class="row mt-4">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5>Resultados de Encuestas</h5>
+                            <div>
+                                <button class="btn btn-sm btn-success" id="newSurveyBtn">Nueva Encuesta</button>
+                                <button class="btn btn-sm btn-primary" id="exportPdfBtn">Exportar a PDF</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="surveyChart"></canvas>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover" id="resultsTable">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Fecha</th>
+                                            <th>Edad</th>
+                                            <th>Género</th>
+                                            <th>Puntuación</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- Results will be populated here -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Survey Form Modal -->
+        <div class="modal fade" id="surveyModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Encuesta de Estilos de Vida</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="surveyForm">
+                            <div class="mb-3 row">
+                                <label class="col-sm-3 col-form-label">Edad:</label>
+                                <div class="col-sm-9">
+                                    <input type="number" class="form-control" name="age" required>
+                                </div>
+                            </div>
+                            <div class="mb-3 row">
+                                <label class="col-sm-3 col-form-label">Profesión:</label>
+                                <div class="col-sm-9">
+                                    <input type="text" class="form-control" name="occupation" required>
+                                </div>
+                            </div>
+                            <div class="mb-3 row">
+                                <label class="col-sm-3 col-form-label">Sexo:</label>
+                                <div class="col-sm-9">
+                                    <select class="form-select" name="gender" required>
+                                        <option value="">Seleccione...</option>
+                                        <option value="Hombre">Hombre</option>
+                                        <option value="Mujer">Mujer</option>
+                                        <option value="No binario">No binario</option>
+                                        <option value="Prefiero no decirlo">Prefiero no decirlo</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Questions will be dynamically inserted here -->
+                            <div id="questionsContainer"></div>
+
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" id="consentCheck" required>
+                                <label class="form-check-label" for="consentCheck">
+                                    Doy mi consentimiento para participar en este estudio y acepto que mis respuestas sean utilizadas con fines académicos.
+                                </label>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-primary" id="submitSurveyBtn">Enviar Encuesta</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Sample data structure for questions
+        const surveySections = [
+            {
+                title: "Hábitos de sueño",
+                questions: [
+                    "¿Con qué frecuencia presenta dificultad para conciliar el sueño?",
+                    "¿Mantiene un horario regular para dormir y despertar?",
+                    "¿Antes de dormir utiliza dispositivos electrónicos?",
+                    "¿Considera que el sueño que tiene es reparador?",
+                    "¿Considera que sus hábitos de sueño afectan su rendimiento diario?"
+                ]
+            },
+            {
+                title: "Higiene dental",
+                questions: [
+                    "¿Usa hilo dental o enjuague bucal?",
+                    "¿Qué tan frecuente acude al dentista?",
+                    "¿Al cepillarse llega a presentar sangrado en las encías?",
+                    "¿Frecuentemente consume bebidas o alimentos azucarados?",
+                    "¿Con qué frecuencia cambia su cepillo de dientes?"
+                ]
+            },
+            {
+                title: "Alimentación",
+                questions: [
+                    "¿Con qué frecuencia evita consumir alimentos ultraprocesados?",
+                    "¿Ha recibido orientación profesional sobre hábitos alimenticios?",
+                    "¿Con qué frecuencia consume frutas y verduras en su alimentación diaria?",
+                    "¿Suele planear con anticipación sus comidas de la semana?",
+                    "¿Cuenta con un horario establecido para realizar sus tres comidas principales?"
+                ]
+            },
+            {
+                title: "Uso de pantallas y tecnología",
+                questions: [
+                    "¿Evita utilizar dispositivos electrónicos antes de dormir?",
+                    "¿Establece límites de tiempo para el uso de pantallas?",
+                    "¿Ha recibido recomendaciones sobre el manejo del tiempo frente a pantallas?",
+                    "¿Utiliza la tecnología para obtener beneficios en su vida diaria?",
+                    "¿Evita que la tecnología lo distraiga de actividades importantes?"
+                ]
+            },
+            {
+                title: "Estado de salud física",
+                questions: [
+                    "En general, me considero una persona con buena salud física.",
+                    "Realizo actividad física de manera regular.",
+                    "Me realizo chequeos o revisiones médicas preventivas.",
+                    "Tengo un sueño reparador y suficiente.",
+                    "Presento malestares físicos (dolor, fatiga, malestar estomacal, etc.)."
+                ]
+            },
+            {
+                title: "Estado de salud emocional",
+                questions: [
+                    "Me considero una persona con estabilidad emocional en mi vida cotidiana.",
+                    "Siento ansiedad, nerviosismo o tensión excesiva.",
+                    "Experimento sentimientos de tristeza, desánimo o falta de motivación.",
+                    "Cuento con apoyo emocional cuando lo necesito.",
+                    "Manejo de manera adecuada las situaciones de estrés en mi vida diaria."
+                ]
+            }
+        ];
+
+        // Application state
+        let currentUser = null;
+        let surveys = JSON.parse(localStorage.getItem('surveys')) || [];
+        let users = JSON.parse(localStorage.getItem('users')) || [];
+
+        // DOM Elements
+        const authContainer = document.getElementById('authContainer');
+        const appContainer = document.getElementById('appContainer');
+        const authForm = document.getElementById('authForm');
+        const loginBtn = document.getElementById('loginBtn');
+        const showRegister = document.getElementById('showRegister');
+        const userDropdown = document.getElementById('userDropdown');
+        const usernameDisplay = document.getElementById('usernameDisplay');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const newSurveyBtn = document.getElementById('newSurveyBtn');
+        const exportPdfBtn = document.getElementById('exportPdfBtn');
+        const surveyModal = new bootstrap.Modal(document.getElementById('surveyModal'));
+        const questionsContainer = document.getElementById('questionsContainer');
+        const submitSurveyBtn = document.getElementById('submitSurveyBtn');
+        const resultsTable = document.getElementById('resultsTable');
+        const totalSurveys = document.getElementById('totalSurveys');
+        const avgScore = document.getElementById('avgScore');
+        const completionRate = document.getElementById('completionRate');
+
+        // Initialize the application
+        function initApp() {
+            // Check if user is logged in
+            const savedUser = localStorage.getItem('currentUser');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                showApp();
+            } else {
+                showAuth();
+            }
+
+            // Render initial data
+            renderSurveyTable();
+            updateStats();
+            initChart();
+        }
+
+        // Show authentication form
+        function showAuth() {
+            authContainer.style.display = 'block';
+            appContainer.style.display = 'none';
+            userDropdown.style.display = 'none';
+        }
+
+        // Show main application
+        function showApp() {
+            authContainer.style.display = 'none';
+            appContainer.style.display = 'block';
+            userDropdown.style.display = 'block';
+            usernameDisplay.textContent = currentUser.email;
+        }
+
+        // Handle form submission (login/register)
+        authForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const isRegister = loginBtn.textContent === 'Registrarse';
+            
+            if (isRegister) {
+                // Registration
+                if (users.find(user => user.email === email)) {
+                    alert('Este correo electrónico ya está registrado.');
+                    return;
+                }
+                
+                users.push({ email, password });
+                localStorage.setItem('users', JSON.stringify(users));
+                alert('Registro exitoso. Ahora puede iniciar sesión.');
+                showRegister.click();
+            } else {
+                // Login
+                const user = users.find(user => user.email === email && user.password === password);
+                if (user) {
+                    currentUser = { email };
+                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    showApp();
+                } else {
+                    alert('Credenciales incorrectas.');
+                }
+            }
+        });
+
+        // Toggle between login and register
+        showRegister.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (loginBtn.textContent === 'Iniciar Sesión') {
+                loginBtn.textContent = 'Registrarse';
+                showRegister.textContent = '¿Ya tienes cuenta? Inicia sesión aquí';
+            } else {
+                loginBtn.textContent = 'Iniciar Sesión';
+                showRegister.textContent = '¿No tienes cuenta? Regístrate aquí';
+            }
+        });
+
+        // Logout functionality
+        logoutBtn.addEventListener('click', function() {
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            showAuth();
+        });
+
+        // New survey button
+        newSurveyBtn.addEventListener('click', function() {
+            questionsContainer.innerHTML = '';
+            surveySections.forEach(section => {
+                const sectionTitle = document.createElement('h6');
+                sectionTitle.className = 'section-title';
+                sectionTitle.textContent = section.title;
+                questionsContainer.appendChild(sectionTitle);
+                
+                section.questions.forEach((question, qIndex) => {
+                    const questionGroup = document.createElement('div');
+                    questionGroup.className = 'question-group';
+                    
+                    const questionLabel = document.createElement('label');
+                    questionLabel.textContent = question;
+                    questionLabel.className = 'form-label';
+                    questionGroup.appendChild(questionLabel);
+                    
+                    const options = ['Nunca', 'Casi nunca', 'Algunas veces', 'Casi siempre', 'Siempre'];
+                    options.forEach((option, index) => {
+                        const optionId = `q-${section.title}-${qIndex}-${index}`;
+                        
+                        const div = document.createElement('div');
+                        div.className = 'form-check';
+                        
+                        const input = document.createElement('input');
+                        input.className = 'form-check-input';
+                        input.type = 'radio';
+                        input.name = `question-${section.title}-${qIndex}`;
+                        input.id = optionId;
+                        input.value = index + 1;
+                        input.required = true;
+                        
+                        const label = document.createElement('label');
+                        label.className = 'form-check-label';
+                        label.htmlFor = optionId;
+                        label.textContent = option;
+                        
+                        div.appendChild(input);
+                        div.appendChild(label);
+                        questionGroup.appendChild(div);
+                    });
+                    
+                    questionsContainer.appendChild(questionGroup);
+                });
+            });
+            
+            document.getElementById('surveyForm').reset();
+            surveyModal.show();
+        });
+
+        // Submit survey
+        submitSurveyBtn.addEventListener('click', function() {
+            const form = document.getElementById('surveyForm');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+            
+            if (!document.getElementById('consentCheck').checked) {
+                alert('Debe dar su consentimiento para participar en el estudio.');
+                return;
+            }
+            
+            const formData = new FormData(form);
+            const surveyData = {
+                id: Date.now(),
+                date: new Date().toLocaleDateString(),
+                age: formData.get('age'),
+                occupation: formData.get('occupation'),
+                gender: formData.get('gender'),
+                answers: {},
+                score: 0
+            };
+            
+            // Collect all answers
+            let totalQuestions = 0;
+            surveySections.forEach(section => {
+                section.questions.forEach((question, qIndex) => {
+                    const inputName = `question-${section.title}-${qIndex}`;
+                    const value = document.querySelector(`input[name="${inputName}"]:checked`).value;
+                    surveyData.answers[`${section.title}-${qIndex}`] = parseInt(value);
+                    surveyData.score += parseInt(value);
+                    totalQuestions++;
+                });
+            });
+            
+            surveyData.averageScore = (surveyData.score / totalQuestions).toFixed(2);
+            
+            // Save survey
+            surveys.push(surveyData);
+            localStorage.setItem('surveys', JSON.stringify(surveys));
+            
+            // Update UI
+            renderSurveyTable();
+            updateStats();
+            updateChart();
+            
+            surveyModal.hide();
+            alert('¡Encuesta enviada con éxito!');
+        });
+
+        // Render survey table
+        function renderSurveyTable() {
+            const tbody = resultsTable.querySelector('tbody');
+            tbody.innerHTML = '';
+            
+            surveys.forEach(survey => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${survey.id}</td>
+                    <td>${survey.date}</td>
+                    <td>${survey.age}</td>
+                    <td>${survey.gender}</td>
+                    <td>${survey.averageScore}</td>
+                    <td>
+                        <button class="btn btn-sm btn-info view-survey" data-id="${survey.id}">Ver</button>
+                        <button class="btn btn-sm btn-danger delete-survey" data-id="${survey.id}">Eliminar</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+            
+            // Add event listeners to buttons
+            document.querySelectorAll('.view-survey').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const id = this.getAttribute('data-id');
+                    viewSurvey(id);
+                });
+            });
+            
+            document.querySelectorAll('.delete-survey').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const id = this.getAttribute('data-id');
+                    deleteSurvey(id);
+                });
+            });
+        }
+
+        // View survey details
+        function viewSurvey(id) {
+            const survey = surveys.find(s => s.id == id);
+            if (!survey) return;
+            
+            let details = `Encuesta ID: ${survey.id}\nFecha: ${survey.date}\nEdad: ${survey.age}\nProfesión: ${survey.occupation}\nGénero: ${survey.gender}\n\n`;
+            
+            let sectionIndex = 0;
+            let questionIndex = 0;
+            
+            for (const [key, value] of Object.entries(survey.answers)) {
+                if (questionIndex === 0) {
+                    details += `\n${surveySections[sectionIndex].title}:\n`;
+                }
+                
+                details += `${surveySections[sectionIndex].questions[questionIndex]}: ${['Nunca', 'Casi nunca', 'Algunas veces', 'Casi siempre', 'Siempre'][value-1]}\n`;
+                
+                questionIndex++;
+                if (questionIndex >= surveySections[sectionIndex].questions.length) {
+                    questionIndex = 0;
+                    sectionIndex++;
+                }
+            }
+            
+            details += `\nPuntuación promedio: ${survey.averageScore}`;
+            
+            alert(details);
+        }
+
+        // Delete survey
+        function deleteSurvey(id) {
+            if (confirm('¿Está seguro de que desea eliminar esta encuesta?')) {
+                surveys = surveys.filter(s => s.id != id);
+                localStorage.setItem('surveys', JSON.stringify(surveys));
+                renderSurveyTable();
+                updateStats();
+                updateChart();
+            }
+        }
+
+        // Update statistics
+        function updateStats() {
+            totalSurveys.textContent = surveys.length;
+            
+            if (surveys.length > 0) {
+                const totalScore = surveys.reduce((sum, survey) => sum + parseFloat(survey.averageScore), 0);
+                avgScore.textContent = (totalScore / surveys.length).toFixed(2);
+                completionRate.textContent = '100%';
+            } else {
+                avgScore.textContent = '0';
+                completionRate.textContent = '0%';
+            }
+        }
+
+        // Initialize chart
+        function initChart() {
+            const ctx = document.getElementById('surveyChart').getContext('2d');
+            window.surveyChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Hábitos Sueño', 'Higiene Dental', 'Alimentación', 'Uso Pantallas', 'Salud Física', 'Salud Emocional'],
+                    datasets: [{
+                        label: 'Puntuación Promedio',
+                        data: [0, 0, 0, 0, 0, 0],
+                        backgroundColor: [
+                            'rgba(78, 115, 223, 0.7)',
+                            'rgba(28, 200, 138, 0.7)',
+                            'rgba(54, 185, 204, 0.7)',
+                            'rgba(246, 194, 62, 0.7)',
+                            'rgba(231, 74, 59, 0.7)',
+                            'rgba(133, 135, 150, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgb(78, 115, 223)',
+                            'rgb(28, 200, 138)',
+                            'rgb(54, 185, 204)',
+                            'rgb(246, 194, 62)',
+                            'rgb(231, 74, 59)',
+                            'rgb(133, 135, 150)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 5
+                        }
+                    }
+                }
+            });
+            
+            updateChart();
+        }
+
+        // Update chart data
+        function updateChart() {
+            if (surveys.length === 0) {
+                window.surveyChart.data.datasets[0].data = [0, 0, 0, 0, 0, 0];
+                window.surveyChart.update();
+                return;
+            }
+            
+            const sectionAverages = [0, 0, 0, 0, 0, 0];
+            const sectionCounts = [0, 0, 0, 0, 0, 0];
+            
+            surveys.forEach(survey => {
+                let sectionIndex = 0;
+                let questionIndex = 0;
+                
+                for (const [key, value] of Object.entries(survey.answers)) {
+                    sectionAverages[sectionIndex] += value;
+                    sectionCounts[sectionIndex]++;
+                    
+                    questionIndex++;
+                    if (questionIndex >= surveySections[sectionIndex].questions.length) {
+                        questionIndex = 0;
+                        sectionIndex++;
+                    }
+                }
+            });
+            
+            for (let i = 0; i < sectionAverages.length; i++) {
+                if (sectionCounts[i] > 0) {
+                    sectionAverages[i] = sectionAverages[i] / sectionCounts[i];
+                }
+            }
+            
+            window.surveyChart.data.datasets[0].data = sectionAverages;
+            window.surveyChart.update();
+        }
+
+        // Export to PDF (simplified version)
+        exportPdfBtn.addEventListener('click', function() {
+            // In a real application, this would generate a proper PDF
+            // For this example, we'll create a simplified version
+            
+            let pdfContent = `
+                <html>
+                <head>
+                    <title>Reporte de Encuestas - Estilos de Vida</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; }
+                        h1 { color: #4e73df; }
+                        table { width: 100%; border-collapse: collapse; }
+                        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                        th { background-color: #f2f2f2; }
+                    </style>
+                </head>
+                <body>
+                    <h1>Reporte de Encuestas - Estilos de Vida</h1>
+                    <p>Generado el: ${new Date().toLocaleDateString()}</p>
+                    <p>Total de encuestas: ${surveys.length}</p>
+                    <br>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Fecha</th>
+                                <th>Edad</th>
+                                <th>Género</th>
+                                <th>Puntuación</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            surveys.forEach(survey => {
+                pdfContent += `
+                    <tr>
+                        <td>${survey.id}</td>
+                        <td>${survey.date}</td>
+                        <td>${survey.age}</td>
+                        <td>${survey.gender}</td>
+                        <td>${survey.averageScore}</td>
+                    </tr>
+                `;
+            });
+            
+            pdfContent += `
+                        </tbody>
+                    </table>
+                    <br>
+                    <p>Promedio general: ${avgScore.textContent}</p>
+                </body>
+                </html>
+            `;
+            
+            const win = window.open('', '_blank');
+            win.document.write(pdfContent);
+            win.document.close();
+            win.print();
+        });
+
+        // Initialize the application
+        initApp();
+    </script>
+</body>
+</html>
